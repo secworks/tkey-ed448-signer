@@ -261,7 +261,7 @@ func savePublicKey(path string, key []byte) error {
 }
 
 // run loads the app when needed and exports a key or signs one input.
-func run(port, app, keyPath, inputPath, signaturePath string, showTimings bool, repetitions byte) error {
+func run(port, app, keyPath, inputPath, signaturePath string, showTimings bool, repetitions byte, requireLoader bool) error {
 	var digest [prehashSize]byte
 	if inputPath != "" {
 		input, err := os.Open(inputPath)
@@ -283,6 +283,9 @@ func run(port, app, keyPath, inputPath, signaturePath string, showTimings bool, 
 	loader, err := device.FirmwareActive()
 	if err != nil {
 		return fmt.Errorf("probe TKey ROM firmware: %w", err)
+	}
+	if requireLoader && !loader {
+		return errors.New("TKey is already running an app; unplug and reconnect it before loading")
 	}
 	if loader {
 		if err := device.LoadAppFromFile(app, nil); err != nil {
@@ -335,6 +338,7 @@ func main() {
 	measure := flag.Bool("timings", false, "load the measurement app and report cycle counts")
 	repetitions := flag.Int("repetitions", 7, "number of signings with -timings (1–32)")
 	publicOnly := flag.Bool("public-key-only", false, "export the public key without signing")
+	requireLoader := flag.Bool("require-loader", false, "require the TKey to be in loader mode before loading the app")
 	flag.Parse()
 	if *measure && (*repetitions < 1 || *repetitions > 32) {
 		log.Fatal("-repetitions must be between 1 and 32")
@@ -350,7 +354,7 @@ func main() {
 	if *measure && *app == "build/tkey-ed448-signer.bin" {
 		*app = "build/tkey-ed448-signer-measure.bin"
 	}
-	if err := run(*port, *app, *key, input, *sig, *measure, byte(*repetitions)); err != nil {
+	if err := run(*port, *app, *key, input, *sig, *measure, byte(*repetitions), *requireLoader); err != nil {
 		log.Fatal(err)
 	}
 }

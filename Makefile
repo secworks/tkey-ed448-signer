@@ -19,8 +19,26 @@ RVFLAGS := $(TARGET) -std=c99 -Oz -g -ffreestanding -fno-strict-aliasing \
 LINK := $(CC) $(TARGET) -fuse-ld=lld -nostdlib -Wl,--gc-sections
 SDK := $(LIBDIR)/libcrt0.a $(LIBDIR)/libcommon.a $(LIBDIR)/libmonocypher.a
 
-.PHONY: all clean test test-rv32 hardware-client test-interop measure
+.PHONY: all help clean test test-rv32 hardware-client test-interop test-device measure
 all: build/tkey-ed448-signer.bin build/tkey-ed448-signer.bin.sha512
+
+help:
+	@printf '%s\n' \
+	  'Targets:' \
+	  '  all              Build the TKey device app and its SHA-512 checksum (default).' \
+	  '  measure          Build the device app variant for hardware measurements.' \
+	  '  hardware-client  Build the Go client for communicating with the TKey.' \
+	  '  test             Run the cryptographic tests on the host.' \
+	  '  test-rv32        Run the cryptographic tests on RV32 in QEMU.' \
+	  '  test-interop     Run the host tests and check interoperability with OpenSSL.' \
+	  '  test-device      Load the app on a physical TKey, touch to sign, and verify.' \
+	  '  clean            Remove generated files in build/.' \
+	  '  help             Show this help.' \
+	  '' \
+	  'First device build: ./build.sh (fetches and builds the Tillitis SDK).' \
+	  'Use make LIBDIR=/path/to/tkey-libs for an already built SDK.' \
+	  'Use make test-interop OPENSSL=/path/to/openssl to select OpenSSL.' \
+	  'For test-device, replug the TKey first. Set TKEY_PORT to select a device and OPENSSL to select an Ed448ph-capable OpenSSL.'
 
 $(CRYPTO_OBJ): RVFLAGS += -Isigner/compat -include signer/compat/port.h
 build/signer/main.o build/signer/main-measure.o build/signer/app_proto.o build/signer/app_proto-measure.o: RVFLAGS += -I$(LIBDIR)/include -I$(LIBDIR) -Isigner/compat
@@ -74,6 +92,17 @@ test-rv32: build/crypto-test-rv32.elf
 
 test-interop: test
 	OPENSSL="$(OPENSSL)" python3 tests/interop.py ./build/crypto-test
+
+test-device: build/tkey-ed448-signer.bin hardware-client
+	@set -eu; \
+	  test_dir=$$(mktemp -d build/test-device.XXXXXXXX); \
+	  trap 'rm -rf "$$test_dir"' EXIT; \
+	  printf '%s\n' 'TKey Ed448ph hardware test' > "$$test_dir/message"; \
+	  printf '%s\n' 'Touch the TKey when the LED flashes green.'; \
+	  ./build/tkey-ed448-sign -require-loader -port "$(TKEY_PORT)" \
+	    -public-key "$$test_dir/public.key" -signature "$$test_dir/signature" "$$test_dir/message"; \
+	  OPENSSL="$(OPENSSL)" python3 tests/interop.py \
+	    "$$test_dir/message" "$$test_dir/public.key" "$$test_dir/signature"
 
 hardware-client:
 	@mkdir -p build
