@@ -99,6 +99,18 @@ make test-interop OPENSSL=/path/to/openssl
 (cd client && go test ./...)
 ```
 
+To test the regular app on a physical TKey, unplug and reconnect the
+device so it starts in loader mode, then run:
+
+```sh
+make test-device OPENSSL=/path/to/openssl
+```
+
+Touch when the LED flashes green. The target loads the freshly built
+app, signs a test message, and verifies the returned signature and
+public key with Ed448ph-capable OpenSSL. Set `TKEY_PORT` to select a
+specific serial port.
+
 The crypto tests compare public keys and signatures separately against
 RFC 8032 §7.4 and §7.5, cover the SHAKE256 empty and 1600-bit examples,
 check KMAC256 against an OpenSSL reference, and recreate a key and
