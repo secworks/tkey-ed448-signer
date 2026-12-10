@@ -1,0 +1,7 @@
+/.review/
+/.deps/
+/build/
+/config.mk
+/signer/*.o
+/signer/*.elf
+/signer/*.bin
