@@ -10,6 +10,8 @@ jobs:
       image: ghcr.io/tillitis/tkey-builder:5rc1
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
         with:
           ref: ${{ github.ref }}
       - name: Verify checked-out commit
@@ -19,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        env:
+          GIT_DEFAULT_HASH: sha256
         with:
           ref: ${{ github.ref }}
       - name: Verify checked-out commit
