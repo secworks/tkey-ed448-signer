@@ -19,13 +19,14 @@ RVFLAGS := $(TARGET) -std=c99 -Oz -g -ffreestanding -fno-strict-aliasing \
 LINK := $(CC) $(TARGET) -fuse-ld=lld -nostdlib -Wl,--gc-sections
 SDK := $(LIBDIR)/libcrt0.a $(LIBDIR)/libcommon.a $(LIBDIR)/libmonocypher.a
 
-.PHONY: all help clean test test-rv32 hardware-client test-interop test-device measure
-all: build/tkey-ed448-signer.bin build/tkey-ed448-signer.bin.sha512
+.PHONY: all verify-checksum help clean test test-rv32 hardware-client test-interop test-device measure
+all: verify-checksum
 
 help:
 	@printf '%s\n' \
 	  'Targets:' \
-	  '  all              Build the TKey device app and its SHA-512 checksum (default).' \
+	  '  all              Build the TKey device app and verify its SHA-256 checksum (default).' \
+	  '  verify-checksum  Compare the built app with the SHA-256 reference in the repository.' \
 	  '  measure          Build the device app variant for hardware measurements.' \
 	  '  hardware-client  Build the Go client for communicating with the TKey.' \
 	  '  test             Run the cryptographic tests on the host.' \
@@ -68,8 +69,8 @@ build/tkey-ed448-signer-measure.elf: $(MEASURE_OBJ) signer/app.lds $(SDK)
 build/%.bin: build/%.elf
 	$(OBJCOPY) -O binary $< $@
 
-build/%.bin.sha512: build/%.bin
-	shasum -a 512 $< > $@
+verify-checksum: build/tkey-ed448-signer.bin tkey-ed448-signer.bin.sha256
+	shasum -a 256 -c tkey-ed448-signer.bin.sha256
 
 build/crypto-test: tests/crypto_test.c tests/vectors.h $(CRYPTO_SRC)
 	@mkdir -p $(@D)
@@ -93,7 +94,7 @@ test-rv32: build/crypto-test-rv32.elf
 test-interop: test
 	OPENSSL="$(OPENSSL)" python3 tests/interop.py ./build/crypto-test
 
-test-device: build/tkey-ed448-signer.bin hardware-client
+test-device: verify-checksum hardware-client
 	@set -eu; \
 	  test_dir=$$(mktemp -d build/test-device.XXXXXXXX); \
 	  trap 'rm -rf "$$test_dir"' EXIT; \

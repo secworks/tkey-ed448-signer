@@ -69,6 +69,11 @@ The device app is `build/tkey-ed448-signer.bin` and the client is
 `build/tkey-ed448-sign`. The app linker reserves at least 8 KiB for
 stack within the 128 KiB RAM budget.
 
+The repository root contains the SHA-256 reference for the regular
+device image in `tkey-ed448-signer.bin.sha256`. The default build and
+`make verify-checksum` compare the binary against this file.
+`make clean` leaves the reference in place.
+
 ## Sign and verify
 
 Plug in a TKey in loader mode. From the repository root:
