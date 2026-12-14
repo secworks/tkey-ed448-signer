@@ -18,7 +18,7 @@ jobs:
         run: |
           head=$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)
           test "$head" = "$GITHUB_SHA"
-      - run: ./build.sh
+      - run: ./build.sh build/tkey-ed448-signer.bin
   host:
     runs-on: ubuntu-latest
     steps:
