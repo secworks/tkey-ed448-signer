@@ -15,8 +15,10 @@ jobs:
         with:
           ref: ${{ github.ref }}
       - name: Verify checked-out commit
-        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - run: ./build.sh
+        run: |
+          head=$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)
+          test "$head" = "$GITHUB_SHA"
+      - run: ./build.sh build/tkey-ed448-signer.bin
   host:
     runs-on: ubuntu-latest
     steps:

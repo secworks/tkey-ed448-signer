@@ -72,9 +72,10 @@ build/%.bin: build/%.elf
 verify-checksum: build/tkey-ed448-signer.bin tkey-ed448-signer.bin.sha256
 	shasum -a 256 -c tkey-ed448-signer.bin.sha256
 
+# Match the vendored 32-bit libdecaf port on every host.
 build/crypto-test: tests/crypto_test.c tests/vectors.h $(CRYPTO_SRC)
 	@mkdir -p $(@D)
-	$(HOST_CC) -std=c99 -O2 $(DECAF_INCLUDE) -Isigner $(filter %.c,$^) -o $@
+	$(HOST_CC) -std=c99 -O2 -DDECAF_WORD_BITS=32 $(DECAF_INCLUDE) -Isigner $(filter %.c,$^) -o $@
 
 test: build/crypto-test
 	./build/crypto-test
