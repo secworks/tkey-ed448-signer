@@ -15,7 +15,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
       - name: Verify checked-out commit
-        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+        run: |
+          head=$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)
+          test "$head" = "$GITHUB_SHA"
       - run: ./build.sh
   host:
     runs-on: ubuntu-latest
