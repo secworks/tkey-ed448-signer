@@ -109,3 +109,15 @@ func TestMeasurementFrames(t *testing.T) {
 		t.Fatalf("measure sign = %x, %v, %v; %d frames left", actualSig, samples, err, len(device.frames))
 	}
 }
+
+func TestSignerUSS(t *testing.T) {
+	t.Parallel()
+	const prefix = "tkey-ed448-signer:v1:ed448ph\x00"
+	if got := signerUSS(nil); string(got) != prefix {
+		t.Errorf("without user USS: got %q, want %q", got, prefix)
+	}
+	const userUSS = "user\x00USS\n\xff"
+	if got := signerUSS([]byte(userUSS)); string(got) != prefix+userUSS {
+		t.Errorf("with user USS: got %q, want %q", got, prefix+userUSS)
+	}
+}

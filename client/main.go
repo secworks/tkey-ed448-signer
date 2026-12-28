@@ -18,9 +18,10 @@ import (
 )
 
 const (
-	prehashSize   = 64
-	publicKeySize = 57
-	signatureSize = 114
+	signerUSSPrefix = "tkey-ed448-signer:v1:ed448ph\x00"
+	prehashSize     = 64
+	publicKeySize   = 57
+	signatureSize   = 114
 )
 
 type command struct {
@@ -260,8 +261,13 @@ func savePublicKey(path string, key []byte) error {
 	return nil
 }
 
+// signerUSS adds the optional raw user USS to the fixed signing prefix.
+func signerUSS(userUSS []byte) []byte {
+	return append([]byte(signerUSSPrefix), userUSS...)
+}
+
 // run loads the app when needed and exports a key or signs one input.
-func run(port, app, keyPath, inputPath, signaturePath string, showTimings bool, repetitions byte, requireLoader bool) error {
+func run(port, app, keyPath, inputPath, signaturePath string, showTimings bool, repetitions byte, requireLoader bool, ussFile string) error {
 	var digest [prehashSize]byte
 	if inputPath != "" {
 		input, err := os.Open(inputPath)
@@ -288,7 +294,23 @@ func run(port, app, keyPath, inputPath, signaturePath string, showTimings bool, 
 		return errors.New("TKey is already running an app; unplug and reconnect it before loading")
 	}
 	if loader {
-		if err := device.LoadAppFromFile(app, nil); err != nil {
+		var userUSS []byte
+		switch ussFile {
+		case "":
+		case "-":
+			userUSS, err = io.ReadAll(os.Stdin)
+		default:
+			userUSS, err = os.ReadFile(ussFile)
+		}
+		if err != nil {
+			clear(userUSS)
+			return fmt.Errorf("read USS: %w", err)
+		}
+		uss := signerUSS(userUSS)
+		clear(userUSS)
+		err = device.LoadAppFromFile(app, uss)
+		clear(uss)
+		if err != nil {
 			return fmt.Errorf("load Ed448ph device app: %w", err)
 		}
 	}
@@ -339,6 +361,7 @@ func main() {
 	repetitions := flag.Int("repetitions", 7, "number of signings with -timings (1–32)")
 	publicOnly := flag.Bool("public-key-only", false, "export the public key without signing")
 	requireLoader := flag.Bool("require-loader", false, "require the TKey to be in loader mode before loading the app")
+	ussFile := flag.String("uss-file", "", "append raw USS bytes at app load (FILE or - for stdin)")
 	flag.Parse()
 	if *measure && (*repetitions < 1 || *repetitions > 32) {
 		log.Fatal("-repetitions must be between 1 and 32")
@@ -354,7 +377,7 @@ func main() {
 	if *measure && *app == "build/tkey-ed448-signer.bin" {
 		*app = "build/tkey-ed448-signer-measure.bin"
 	}
-	if err := run(*port, *app, *key, input, *sig, *measure, byte(*repetitions), *requireLoader); err != nil {
+	if err := run(*port, *app, *key, input, *sig, *measure, byte(*repetitions), *requireLoader, *ussFile); err != nil {
 		log.Fatal(err)
 	}
 }
