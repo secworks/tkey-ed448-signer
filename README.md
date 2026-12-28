@@ -49,6 +49,18 @@ the CDI as the key, an empty message, the ASCII customization string
 bytes. The 57-byte output is the private Ed448 seed. KMAC256 uses the
 same software Keccak permutation as libdecaf's SHAKE256.
 
+When loading the device app, the client always supplies a USS starting
+with `tkey-ed448-signer:v1:ed448ph` followed by a NUL byte (`0x00`).
+Use `-uss-file FILE` to append raw user USS bytes, or `-uss-file -` to read
+them from stdin. With no user USS, the prefix and NUL byte alone are used.
+The TKey client library hashes the full byte sequence with BLAKE2s before
+sending the digest to the firmware.
+
+A running app continues to sign with the key derived when it was loaded.
+To apply the prefix to an app loaded by an older client, or to change the
+user USS, unplug and reconnect the TKey so the client can load the app
+again. The resulting public key changes when the USS changes.
+
 ## Build
 
 The device app uses Clang with RV32 support, LLD and LLVM objcopy.
